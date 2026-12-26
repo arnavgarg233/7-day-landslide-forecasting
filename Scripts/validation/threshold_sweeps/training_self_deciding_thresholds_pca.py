@@ -28,7 +28,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, confusion_matrix
 
 def load_insar_data(file_path):
@@ -78,22 +77,25 @@ def train_and_evaluate_model(X, Y):
         return None, None, None, None
 
     # Train-test split
-    X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.2, random_state=42, stratify=Y)
+    train_end, val_end = int(0.6 * len(Y)), int(0.8 * len(Y))
+    X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+    y_train, y_val, y_test = Y[:train_end], Y[train_end:val_end], Y[val_end:]
+    # Use the middle partition for configuration selection; keep the final holdout untouched.
 
     # Train Random Forest
     model = RandomForestClassifier(random_state=42)
     model.fit(X_train, y_train)
 
     # Predictions and probabilities
-    y_pred = model.predict(X_test)
-    y_prob = model.predict_proba(X_test)[:, 1]
+    y_pred = model.predict(X_val)
+    y_prob = model.predict_proba(X_val)[:, 1]
 
     # Calculate metrics
-    acc = accuracy_score(y_test, y_pred)
-    f1 = f1_score(y_test, y_pred)
-    auc = roc_auc_score(y_test, y_prob) if len(np.unique(y_test)) > 1 else None
+    acc = accuracy_score(y_val, y_pred)
+    f1 = f1_score(y_val, y_pred)
+    auc = roc_auc_score(y_val, y_prob) if len(np.unique(y_val)) > 1 else None
 
-    return acc, f1, auc, confusion_matrix(y_test, y_pred)
+    return acc, f1, auc, confusion_matrix(y_val, y_pred)
 
 # File paths
 asc_file = str(ASC_H5)

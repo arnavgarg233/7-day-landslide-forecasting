@@ -34,7 +34,6 @@ import xarray as xr
 import os
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 import warnings
 warnings.filterwarnings('ignore')
@@ -135,9 +134,9 @@ n_lda_components = min(6, len(np.unique(labels)) - 1)  # At most n_classes - 1
 print(f"  LDA will extract {n_lda_components} component(s)")
 
 # Split data first to avoid leakage
-X_train_stat, X_test_stat, y_train, y_test = train_test_split(
-    stat_features, labels, test_size=0.2, random_state=42, stratify=labels
-)
+train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+X_train_stat, X_val_stat, X_test_stat = stat_features[:train_end], stat_features[train_end:val_end], stat_features[val_end:]
+y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
 
 # Fit LDA on training data only
 lda = LinearDiscriminantAnalysis(n_components=n_lda_components)
@@ -147,18 +146,9 @@ X_test_lda = lda.transform(X_test_stat)
 print(f"  LDA features shape (train): {X_train_lda.shape}")
 print(f"  LDA features shape (test): {X_test_lda.shape}")
 
-# Add rainfall to LDA features
-rainfall_train = aligned_rainfall[:len(y_train)]
-rainfall_test = aligned_rainfall[len(y_train):len(y_train)+len(y_test)]
-
-# Need to align rainfall properly with train/test split
-# Get indices from train_test_split
-X_train_full, X_test_full, y_train_check, y_test_check, train_idx, test_idx = train_test_split(
-    stat_features, labels, np.arange(len(labels)), test_size=0.2, random_state=42, stratify=labels
-)
-
-rainfall_train = aligned_rainfall[train_idx]
-rainfall_test = aligned_rainfall[test_idx]
+# Align rainfall using the same chronological boundaries.
+rainfall_train = aligned_rainfall[:train_end]
+rainfall_test = aligned_rainfall[val_end:]
 
 X_train_combined = np.hstack([X_train_lda, rainfall_train.reshape(-1, 1)])
 X_test_combined = np.hstack([X_test_lda, rainfall_test.reshape(-1, 1)])

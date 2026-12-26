@@ -34,7 +34,6 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 import os
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, precision_score, recall_score
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, AdaBoostClassifier
 from sklearn.svm import SVC
@@ -123,9 +122,9 @@ print(f"Samples: {len(y)}, Stable: {np.sum(y == 0)}, Unstable: {np.sum(y == 1)}"
 # Train/Test Split (same as original)
 # ============================================================================
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
+train_end, val_end = int(0.6 * len(y)), int(0.8 * len(y))
+X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+y_train, y_val, y_test = y[:train_end], y[train_end:val_end], y[val_end:]
 
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
@@ -238,7 +237,7 @@ print("=" * 80)
 
 latex = r"""\begin{table}[htbp]
 \centering
-\caption{Classifier comparison using identical PCA-derived features (6 PCA components + daily rainfall). All models are trained and evaluated on the same chronological train--test split (80--20\%, stratified). The proposed Random Forest model is shown in bold.}
+\caption{Classifier comparison using identical PCA-derived features (6 PCA components + daily rainfall). All models are trained and evaluated on the same chronological 60/20/20 train--validation--test split. The proposed Random Forest model is shown in bold.}
 \label{tab:classifier_comparison}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc}
 \toprule

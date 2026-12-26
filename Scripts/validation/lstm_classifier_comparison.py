@@ -37,7 +37,6 @@ import os
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     accuracy_score,
     f1_score,
@@ -148,9 +147,9 @@ y_seq = np.array(y_seq)
 
 print(f"Sequences: {X_seq.shape[0]}, shape: {X_seq.shape} (samples, lookback, features)")
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X_seq, y_seq, test_size=0.2, random_state=42, stratify=y_seq
-)
+train_end, val_end = int(0.6 * len(y_seq)), int(0.8 * len(y_seq))
+X_train, X_val, X_test = X_seq[:train_end], X_seq[train_end:val_end], X_seq[val_end:]
+y_train, y_val, y_test = y_seq[:train_end], y_seq[train_end:val_end], y_seq[val_end:]
 
 print(f"Train: {len(y_train)}, Test: {len(y_test)}")
 

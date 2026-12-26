@@ -29,7 +29,6 @@ import xarray as xr
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, confusion_matrix
 import os
 
@@ -103,7 +102,9 @@ def train_and_evaluate_model(X, Y):
         return None, None, None, None, None
 
     # Train-test split
-    X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.2, random_state=42, stratify=Y)
+    train_end, val_end = int(0.6 * len(Y)), int(0.8 * len(Y))
+    X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+    y_train, y_val, y_test = Y[:train_end], Y[train_end:val_end], Y[val_end:]
     print(y_test.shape)
     # Train Random Forest
     model = RandomForestClassifier(random_state=42)

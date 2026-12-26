@@ -33,7 +33,6 @@ import pandas as pd
 import xarray as xr
 import os
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 import warnings
 warnings.filterwarnings('ignore')
@@ -122,9 +121,9 @@ results = []
 
 def evaluate_model(X, y, model_name, classifier_type='RF'):
     """Train and evaluate a model"""
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
+    train_end, val_end = int(0.6 * len(y)), int(0.8 * len(y))
+    X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+    y_train, y_val, y_test = y[:train_end], y[train_end:val_end], y[val_end:]
     
     if classifier_type == 'RF':
         clf = RandomForestClassifier(random_state=42, n_estimators=100)
@@ -195,25 +194,11 @@ print(f"  Accuracy: {acc*100:.2f}%, F1: {f1*100:.2f}%, AUC: {auc*100:.2f}%")
 # 7. LDA + RF (for completeness)
 print("\n[7/7] LDA + RF")
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
-# Use statistical features as input to LDA
-X_train_stat, X_test_stat, y_train, y_test = train_test_split(
-    stat_features, labels, test_size=0.2, random_state=42, stratify=labels
-)
-lda = LinearDiscriminantAnalysis(n_components=1)
-X_train_lda = lda.fit_transform(X_train_stat, y_train)
-X_test_lda = lda.transform(X_test_stat)
-# Add rainfall
-train_idx = np.arange(len(labels))[:int(0.8*len(labels))]
-test_idx = np.arange(len(labels))[int(0.8*len(labels)):]
-rainfall_train = aligned_rainfall[train_idx]
-rainfall_test = aligned_rainfall[test_idx]
-# Need proper split
-X_combined, _, y_combined, _, indices, _ = train_test_split(
-    stat_features, labels, np.arange(len(labels)), test_size=0.2, random_state=42, stratify=labels
-)
-X_train_full, X_test_full = X_combined[:int(0.8*len(X_combined))], X_combined[int(0.8*len(X_combined)):]
-y_train, y_test = y_combined[:int(0.8*len(y_combined))], y_combined[int(0.8*len(y_combined)):]
-train_indices, test_indices = indices[:int(0.8*len(indices))], indices[int(0.8*len(indices)):]
+# Split once and align rainfall by the same chronological boundaries.
+train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+X_train_full, X_val_full, X_test_full = stat_features[:train_end], stat_features[train_end:val_end], stat_features[val_end:]
+y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
+train_indices, test_indices = np.arange(train_end), np.arange(val_end, len(labels))
 lda = LinearDiscriminantAnalysis(n_components=1)
 X_train_lda = lda.fit_transform(X_train_full, y_train)
 X_test_lda = lda.transform(X_test_full)
@@ -245,7 +230,7 @@ print("LATEX TABLE:")
 print("="*80)
 print(r"\begin{table}[htbp]")
 print(r"\centering")
-print(r"\caption{Comprehensive comparison of feature extraction and classification approaches. All models use the same chronologically-split train-test partition (80-20\%, stratified).}")
+print(r"\caption{Comprehensive comparison of feature extraction and classification approaches. All models use the same chronological 60/20/20 train-validation-test partition.}")
 print(r"\label{tab:comprehensive_comparison}")
 print(r"\begin{tabular}{l l c c c}")
 print(r"\toprule")

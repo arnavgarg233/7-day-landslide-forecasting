@@ -33,7 +33,6 @@ import pandas as pd
 import xarray as xr
 import os
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, confusion_matrix
 import warnings
 warnings.filterwarnings('ignore')
@@ -145,20 +144,21 @@ for n_features in range(3, 11):
     features_with_rain = np.hstack([selected_features, aligned_rainfall.reshape(-1, 1)])
     
     # Train and evaluate
-    X_train, X_test, y_train, y_test = train_test_split(
-        features_with_rain, labels, test_size=0.2, random_state=42, stratify=labels
-    )
+    train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+    X_train, X_val, X_test = features_with_rain[:train_end], features_with_rain[train_end:val_end], features_with_rain[val_end:]
+    y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
+    # Use the middle partition for configuration selection; keep the final holdout untouched.
     
     rf = RandomForestClassifier(random_state=42, n_estimators=100)
     rf.fit(X_train, y_train)
     
-    y_pred = rf.predict(X_test)
-    y_prob = rf.predict_proba(X_test)[:, 1]
+    y_pred = rf.predict(X_val)
+    y_prob = rf.predict_proba(X_val)[:, 1]
     
-    acc = accuracy_score(y_test, y_pred)
-    f1 = f1_score(y_test, y_pred)
-    auc = roc_auc_score(y_test, y_prob)
-    cm = confusion_matrix(y_test, y_pred)
+    acc = accuracy_score(y_val, y_pred)
+    f1 = f1_score(y_val, y_pred)
+    auc = roc_auc_score(y_val, y_prob)
+    cm = confusion_matrix(y_val, y_pred)
     
     feature_list = ', '.join(feature_names[:n_stat_features]) + ', Rain'
     
@@ -171,7 +171,7 @@ for n_features in range(3, 11):
         'auc': auc,
         'cm': cm,
         'y_pred': y_pred,
-        'y_test': y_test
+        'y_val': y_val
     })
 
 print("="*70)

@@ -41,7 +41,6 @@ from sklearn.ensemble import (
 )
 from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_curve, auc
 import warnings
@@ -111,9 +110,9 @@ aligned_rainfall = aligned_rainfall[:min_len]
 X = np.hstack([pca_features, aligned_rainfall.reshape(-1, 1)])
 y = labels
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
+train_end, val_end = int(0.6 * len(y)), int(0.8 * len(y))
+X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+y_train, y_val, y_test = y[:train_end], y[train_end:val_end], y[val_end:]
 
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)

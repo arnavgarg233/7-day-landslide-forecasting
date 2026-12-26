@@ -45,7 +45,6 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     accuracy_score,
@@ -174,17 +173,14 @@ X_rain_only = aligned_rainfall.reshape(-1, 1)
 X_raw_insar_rain = np.column_stack([raw_insar_feature, aligned_rainfall])
 
 # Single train-test split (same as all existing scripts)
-X_train_pca, X_test_pca, y_train, y_test = train_test_split(
-    X_pca_rain, labels, test_size=0.2, random_state=42, stratify=labels
-)
+train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+X_train_pca, X_val_pca, X_test_pca = X_pca_rain[:train_end], X_pca_rain[train_end:val_end], X_pca_rain[val_end:]
+y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
 test_n = len(y_test)
 print(f"Test set size: {test_n}")
 
 # Need the same indices for all configs
-split_indices = train_test_split(
-    np.arange(min_len), labels, test_size=0.2, random_state=42, stratify=labels
-)
-train_idx, test_idx = split_indices[0], split_indices[1]
+train_idx, test_idx = np.arange(train_end), np.arange(val_end, len(labels))
 
 # ============================================================================
 # PART 1: Train all CONFIGURATION variants and collect test predictions

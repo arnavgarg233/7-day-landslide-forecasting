@@ -33,7 +33,6 @@ import pandas as pd
 import xarray as xr
 import os
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, precision_score, recall_score
 import warnings
 warnings.filterwarnings('ignore')
@@ -106,9 +105,9 @@ X = np.hstack([pca_features, aligned_rainfall.reshape(-1, 1)])
 print(f"Total samples: {len(labels)}, Stable: {np.sum(labels==0)}, Unstable: {np.sum(labels==1)}")
 
 # Train-test split (same as before)
-X_train, X_test, y_train, y_test = train_test_split(
-    X, labels, test_size=0.2, random_state=42, stratify=labels
-)
+train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+X_train, X_val, X_test = X[:train_end], X[train_end:val_end], X[val_end:]
+y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
 
 print(f"Test set size: {len(y_test)}")
 

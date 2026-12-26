@@ -33,7 +33,6 @@ import pandas as pd
 import xarray as xr
 import os
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 import warnings
 warnings.filterwarnings('ignore')
@@ -120,9 +119,9 @@ all_features = np.hstack([stat_features, aligned_rainfall.reshape(-1, 1)])
 print(f"  Total features: {all_features.shape[1]} (3 stats + 1 rainfall)")
 
 # Train and evaluate
-X_train, X_test, y_train, y_test = train_test_split(
-    all_features, labels, test_size=0.2, random_state=42, stratify=labels
-)
+train_end, val_end = int(0.6 * len(labels)), int(0.8 * len(labels))
+X_train, X_val, X_test = all_features[:train_end], all_features[train_end:val_end], all_features[val_end:]
+y_train, y_val, y_test = labels[:train_end], labels[train_end:val_end], labels[val_end:]
 
 rf = RandomForestClassifier(random_state=42, n_estimators=100)
 rf.fit(X_train, y_train)
